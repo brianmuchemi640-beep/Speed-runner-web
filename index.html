@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Speed Runner Web</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; touch-action: manipulation; }
+        body { background: #111; color: #fff; font-family: sans-serif; text-align: center; overflow: hidden; }
+        #gameCanvas { background: #1b1b2f; display: block; margin: 10px auto; border: 2px solid #00f0ff; width: 95vw; height: 60vh; }
+        .controls { display: flex; justify-content: center; gap: 15px; margin-top: 10px; }
+        button { background: #00f0ff; color: #000; border: none; padding: 15px 30px; font-size: 18px; font-weight: bold; border-radius: 8px; cursor: pointer; }
+        button:active { background: #ff0055; color: #fff; }
+    </style>
+</head>
+<body>
+
+    <h2 style="margin-top:10px;">🏃 Speed Runner</h2>
+    <p>Tap JUMP to avoid obstacles!</p>
+    <canvas id="gameCanvas" width="400" height="200"></canvas>
+    
+    <div class="controls">
+        <button id="jumpBtn">JUMP</button>
+        <button id="restartBtn">RESTART</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const jumpBtn = document.getElementById('jumpBtn');
+        const restartBtn = document.getElementById('restartBtn');
+
+        let runner = { x: 40, y: 140, w: 20, h: 20, dy: 0, gravity: 0.6, jumpPower: -10, grounded: false };
+        let obstacles = [];
+        let frame = 0;
+        let score = 0;
+        let gameOver = false;
+
+        function jump() {
+            if (runner.grounded && !gameOver) {
+                runner.dy = runner.jumpPower;
+                runner.grounded = false;
+            }
+        }
+
+        jumpBtn.addEventListener('touchstart', (e) => { e.preventDefault(); jump(); });
+        jumpBtn.addEventListener('click', jump);
+        window.addEventListener('keydown', (e) => { if (e.code === 'Space') jump(); });
+
+        restartBtn.addEventListener('click', resetGame);
+
+        function resetGame() {
+            runner.y = 140;
+            runner.dy = 0;
+            obstacles = [];
+            score = 0;
+            frame = 0;
+            gameOver = false;
+            loop();
+        }
+
+        function loop() {
+            if (gameOver) return;
+            frame++;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Ground
+            ctx.fillStyle = '#00f0ff';
+            ctx.fillRect(0, 160, canvas.width, 40);
+
+            // Runner Gravity
+            runner.dy += runner.gravity;
+            runner.y += runner.dy;
+
+            if (runner.y >= 140) {
+                runner.y = 140;
+                runner.dy = 0;
+                runner.grounded = true;
+            }
+
+            // Draw Runner
+            ctx.fillStyle = '#ff0055';
+            ctx.fillRect(runner.x, runner.y, runner.w, runner.h);
+
+            // Spawn Obstacles
+            if (frame % 90 === 0) {
+                obstacles.push({ x: canvas.width, y: 140, w: 15, h: 20 });
+            }
+
+            // Update & Draw Obstacles
+            for (let i = 0; i < obstacles.length; i++) {
+                let obs = obstacles[i];
+                obs.x -= 4;
+                ctx.fillStyle = '#ffcc00';
+                ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+
+                // Collision
+                if (runner.x < obs.x + obs.w && runner.x + runner.w > obs.x &&
+                    runner.y < obs.y + obs.h && runner.y + runner.h > obs.y) {
+                    gameOver = true;
+                    ctx.fillStyle = '#fff';
+                    ctx.font = '20px sans-serif';
+                    ctx.fillText('GAME OVER! Score: ' + score, 90, 90);
+                }
+            }
+
+            if (!gameOver) {
+                score++;
+                ctx.fillStyle = '#fff';
+                ctx.font = '14px sans-serif';
+                ctx.fillText('Score: ' + score, 10, 20);
+                requestAnimationFrame(loop);
+            }
+        }
+
+        loop();
+    </script>
+</body>
+</html>
